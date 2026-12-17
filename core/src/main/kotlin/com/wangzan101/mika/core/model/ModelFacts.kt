@@ -40,18 +40,20 @@ object ModelFacts {
     }
 
     /** [baseUrl] 这家的 [id] 一次回复最多多少 token;资料里没有为 null。 */
-    fun outputTokens(baseUrl: String, id: String): Int? = lookup(baseUrl, id)?.output
+    fun outputTokens(baseUrl: String, id: String): Int? =
+        lookup(baseUrl, id)?.output ?: XKiroModels.byId(id)?.output?.takeIf { XKiroModels.isXKiro(baseUrl) }
 
     /**
      * 内置资料里 [baseUrl] 这家的全部模型,当这家的模型列表用(这家不提供列表接口、或列出来是空的时);
      * 资料里没有这个地址为 null。
      */
     fun listed(baseUrl: String): List<ListedModel>? =
-        byProvider[normalize(baseUrl)]?.map { (id, f) ->
+        if (XKiroModels.isXKiro(baseUrl)) XKiroModels.listed() else byProvider[normalize(baseUrl)]?.map { (id, f) ->
             ListedModel(id, contextTokens = f.context, vision = f.vision, toolCalls = f.tools, reasoning = f.reasoning)
         }?.takeIf { it.isNotEmpty() }
 
     fun fill(baseUrl: String, m: ListedModel): ListedModel {
+        if (XKiroModels.isXKiro(baseUrl)) return XKiroModels.fill(m)
         val f = lookup(baseUrl, m.id) ?: return m
         return m.copy(
             contextTokens = m.contextTokens ?: f.context,

@@ -2,6 +2,7 @@ package com.wangzan101.mika.settings
 
 import com.wangzan101.mika.core.model.Capabilities
 import com.wangzan101.mika.core.model.PromptCaching
+import com.wangzan101.mika.core.model.XKiroModels
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
@@ -27,7 +28,12 @@ data class ProviderPreset(
     val reasoningLevels: List<String> = emptyList(),
     /** 地址中含有需要用户替换的参数(如 {account_id})或服务商要求填入个性化端点:界面上允许编辑地址。 */
     val urlEditable: Boolean = false,
+    /** Mô hình gợi ý cho từng vai trò (theo thứ tự ưu tiên), dùng khi tự chọn sau lúc kết nối; null là không gợi ý. */
+    val recommended: RecommendedRoles? = null,
 )
+
+/** Thứ tự ưu tiên mô hình cho vai trò chính / nhẹ / xem ảnh (xem [com.wangzan101.mika.core.model.ModelRole]). */
+data class RecommendedRoles(val main: List<String>, val light: List<String> = emptyList(), val vision: List<String> = emptyList())
 
 object ProviderPresets {
     private fun caps(vision: Boolean = false, context: Int = 64_000, caching: PromptCaching = PromptCaching.Implicit) =
@@ -69,6 +75,10 @@ object ProviderPresets {
     }
 
     val all: List<ProviderPreset> = listOf(
+        // xKiro: cổng OpenAI-compatible gom nhiều hãng, một Key dùng mọi mô hình (5 miễn phí + 7 trả phí chọn sẵn, xem XKiroModels).
+        // GET /models có ghi xem ảnh, công cụ, context và mức suy nghĩ của từng mô hình; Key người dùng tự nhập, chỉ lưu trên máy.
+        ProviderPreset("xKiro", ProviderConfig.Kind.OpenAiCompat, XKiroModels.BASE_URL, caps(vision = true, context = 1_000_000),
+            recommended = RecommendedRoles(XKiroModels.main, XKiroModels.light, XKiroModels.vision)),
         // V4 起两个模型(deepseek-flash / deepseek-v4-pro)上下文都是 1M:窗口还按旧默认 64k 时,
         // 压缩会频繁改写请求前缀,服务商的前缀缓存整段失效,同一任务的花费能差好几倍
         // 思考档位按官方文档(create-chat-completion):reasoning_effort 可能的值是 none/low/high/max,

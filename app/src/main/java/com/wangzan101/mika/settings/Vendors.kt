@@ -77,6 +77,7 @@ object Vendors {
     private const val KLING = "kling"
 
     val all: List<Vendor> = listOf(
+        Vendor("xkiro", "xKiro", presets = listOf("xKiro"), keyUrl = com.wangzan101.mika.core.model.XKiroModels.KEY_URL),
         Vendor("deepseek", "DeepSeek", presets = listOf("DeepSeek"), search = WebSearchProvider.DeepSeek,
             keyUrl = "https://platform.deepseek.com/api_keys"),
         Vendor("bailian", "通义千问 · 阿里云百炼", presets = listOf("通义千问", "阿里云百炼 Token Plan"), voice = "bailian",

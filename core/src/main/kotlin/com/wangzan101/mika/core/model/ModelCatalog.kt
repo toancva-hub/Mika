@@ -224,6 +224,8 @@ class ModelCatalog(private val http: OkHttpClient) {
     private fun openAiModel(o: JsonObject): ListedModel? {
         // 用 ChatGPT 账号列模型时(`models` 表)名字在 `slug`、显示名在 `display_name`,只留 `visibility` 为 list 的
         o.str("visibility")?.let { if (it != "list") return null }
+        // Cổng gom nhiều hãng (như xKiro) ghi `access.available: false` cho mô hình gói hiện tại không gọi được: bỏ qua
+        if (o.obj("access")?.bool("available") == false) return null
         val id = (o.str("id") ?: o.str("slug"))?.takeIf { it.isNotBlank() } ?: return null
         val arch = o["architecture"] as? JsonObject
         val inputs = (arch?.get("input_modalities") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -237,7 +239,7 @@ class ModelCatalog(private val http: OkHttpClient) {
             ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         // DeepSeek 的列表写在 `effort.supported_levels`(另有 `default_level`,这里不用)
         val reasoningLevels = (o["supported_reasoning_levels"] ?: caps?.obj("reasoning")?.get("effort")
-            ?: o.obj("effort")?.get("supported_levels")) as? JsonArray
+            ?: o.obj("effort")?.get("supported_levels") ?: o.obj("reasoning_efforts")?.get("levels")) as? JsonArray
         val efforts = reasoningLevels?.mapNotNull { level ->
             (((level as? JsonObject)?.get("effort") ?: level) as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
                 ?.trim()?.takeIf { it.isNotEmpty() }
@@ -260,13 +262,13 @@ class ModelCatalog(private val http: OkHttpClient) {
             id = id,
             displayName = (o.str("name") ?: o.str("display_name")).orEmpty(),
             toolCalls = params?.let { "tools" in it } ?: caps?.obj("tools")?.bool("supported")
-                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls"),
+                ?: caps?.bool("function_calling") ?: caps?.bool("tool_calls") ?: caps?.bool("tools"),
             vision = inputs?.let { "image" in it } ?: modalIn?.let { m -> m.any { it == "image" || it.startsWith("image/") } }
                 ?: modality?.let { "image" in it } ?: o.bool("supports_image_in") ?: caps?.bool("vision"),
             contextTokens = o.int("context_length") ?: o.int("context_window") ?: o.int("max_context_length")
                 ?: o.obj("limit")?.int("context"),
             reasoning = params?.let { "reasoning" in it || "include_reasoning" in it } ?: caps?.obj("reasoning")?.bool("supported")
-                ?: o.bool("supports_reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
+                ?: o.bool("supports_reasoning") ?: caps?.bool("reasoning") ?: reasoningLevels?.let { it.isNotEmpty() },
             endpoint = endpoint,
             reasoningEfforts = efforts,
             unsupportedApis = if (endpoint == null) api?.keys?.toList().orEmpty() else emptyList(),

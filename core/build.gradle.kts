@@ -22,7 +22,9 @@ val extractTraceSchemas by tasks.registering(Sync::class) {
 }
 sourceSets.main { proto.srcDir(extractTraceSchemas) }
 protobuf {
-    protoc { artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
+    // Máy không chạy được protoc tải từ Maven (vd. Termux trên Android): đặt mika.protocPath=/đường/dẫn/protoc trong ~/.gradle/gradle.properties
+    val localProtoc = providers.gradleProperty("mika.protocPath").orNull
+    protoc { if (localProtoc != null) path = localProtoc else artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}" }
     generateProtoTasks {
         all().configureEach { builtins { named("java") { option("lite") } } }
     }

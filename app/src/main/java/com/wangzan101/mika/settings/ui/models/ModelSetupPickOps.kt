@@ -45,8 +45,24 @@ import com.wangzan101.mika.settings.ui.models.ModelSetupViewModel.ProbeOutcome
 fun ModelSetupViewModel.useAsMain(providerId: String) {
     val p = store.provider(providerId) ?: return
     val options = ModelOptions.ofProvider(p, store.list())
-    val m = ModelOptions.defaultMain(options) ?: options.firstOrNull()?.id ?: return
+    val m = ModelOptions.defaultMain(options, preferred = ModelOptions.recommendedOf(p.baseUrl)?.main.orEmpty())
+        ?: options.firstOrNull()?.id ?: return
     pick(ModelRole.Main, providerId, m)
+}
+
+/**
+ * Preset có gợi ý mô hình (như xKiro): vai trò nhẹ đang «dùng mô hình chính» và xem ảnh đang tắt thì đặt sang mô hình gợi ý
+ * có trong danh sách. Vai trò người dùng đã tự chọn thì giữ nguyên.
+ */
+internal fun ModelSetupViewModel.useRecommendedHelpers(p: Provider, options: List<ModelOption>) {
+    val rec = ModelOptions.recommendedOf(p.baseUrl) ?: return
+    val roles = store.roles.value
+    if (roles.light == RoleChoice.SameAsMain) {
+        ModelOptions.recommendedFor(rec, ModelRole.Light, options)?.let { use(ModelRole.Light, p, it, options) }
+    }
+    if (roles.vision == RoleChoice.Off) {
+        ModelOptions.recommendedFor(rec, ModelRole.Vision, options)?.let { use(ModelRole.Vision, p, it, options) }
+    }
 }
 
 fun ModelSetupViewModel.setReasoningEffort(role: ModelRole, effort: String?) {

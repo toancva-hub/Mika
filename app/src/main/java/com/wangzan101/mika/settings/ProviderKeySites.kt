@@ -8,6 +8,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object ProviderKeySites {
     private val byHost: Map<String, String> = mapOf(
+        com.wangzan101.mika.core.model.XKiroModels.HOST to com.wangzan101.mika.core.model.XKiroModels.KEY_URL,
         "api.deepseek.com" to "https://platform.deepseek.com/api_keys",
         "dashscope.aliyuncs.com" to "https://bailian.console.aliyun.com/#/api-key",
         "token-plan.cn-beijing.maas.aliyuncs.com" to "https://bailian.console.aliyun.com/cn-beijing/subscription/token-plan/personal",

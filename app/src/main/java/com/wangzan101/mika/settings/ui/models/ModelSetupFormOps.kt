@@ -169,12 +169,17 @@ fun ModelSetupViewModel.testAndSave(stay: Boolean = false) {
             val options = ModelOptions.ofProvider(saved, store.list())
             // 手填的是列表里写明 Mika 调不了的(不在 options 里)就不试它
             val candidate = typed.takeIf { t -> t.isNotBlank() && (models.none { it.id == t } || options.any { it.id == t }) }
-                ?: ModelOptions.defaultMain(options, f.familyTokens) ?: options.firstOrNull()?.id
+                ?: ModelOptions.defaultMain(options, f.familyTokens, f.recommended?.main.orEmpty()) ?: options.firstOrNull()?.id
             if (candidate != null) {
                 progress { it?.copy(trying = candidate) ?: TestProgress(trying = candidate) }
                 val problem = verifyMain(saved, candidate)
                 if (problem == null) {
-                    withContext(io) { store.provider(saved.id)?.let { use(ModelRole.Main, it, candidate, options) } }
+                    withContext(io) {
+                        store.provider(saved.id)?.let {
+                            use(ModelRole.Main, it, candidate, options)
+                            useRecommendedHelpers(it, options)
+                        }
+                    }
                 } else {
                     note = tr(R.string.model_saved_no_main, problem)
                 }

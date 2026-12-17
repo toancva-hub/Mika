@@ -190,6 +190,10 @@ data class AddForm(
     /** 这家自己的模型名里的词(见 [ProviderPreset.familyTokens]):选的预设给了的用它,否则按地址对得上的预设。 */
     val familyTokens: List<String> get() = presetFor(preset).familyTokens.ifEmpty { ModelOptions.familyOf(baseUrl) }
 
+    /** Mô hình gợi ý cho từng vai trò (xem [com.wangzan101.mika.settings.ProviderPreset.recommended]): theo preset đã chọn, không có thì theo địa chỉ. */
+    val recommended: com.wangzan101.mika.settings.RecommendedRoles?
+        get() = presetFor(preset).recommended ?: ModelOptions.recommendedOf(baseUrl)
+
     companion object {
         fun of(p: ProviderPreset) = AddForm(p.label, p.kind, p.baseUrl, "")
         fun presetFor(label: String): ProviderPreset = ProviderPresets.all.firstOrNull { it.label == label } ?: ProviderPresets.custom

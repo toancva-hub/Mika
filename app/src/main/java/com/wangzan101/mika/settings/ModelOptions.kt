@@ -60,7 +60,14 @@ object ModelOptions {
      * 同版本正式版在前,读不出版本的排在读得出的后面),其余照列表的顺序。
      * 服务商列表的顺序常常是老模型在前,老模型可能已下线;别家的模型各有各的版本号,不放在一起比。
      */
-    fun candidates(options: List<ModelOption>, familyTokens: List<String> = emptyList()): List<String> =
+    fun candidates(options: List<ModelOption>, familyTokens: List<String> = emptyList(), preferred: List<String> = emptyList()): List<String> {
+        // Mô hình preset gợi ý (theo thứ tự ưu tiên) có trong danh sách thì xếp lên đầu
+        val ids = options.filter { it.canBeMain && !looksNonChat(it) }.map { it.id }
+        val first = preferred.mapNotNull { p -> ids.firstOrNull { it.equals(p, ignoreCase = true) } }.distinct()
+        return first + ranked(options, familyTokens).filter { it !in first }
+    }
+
+    private fun ranked(options: List<ModelOption>, familyTokens: List<String>): List<String> =
         options.filter { it.canBeMain && !looksNonChat(it) }
             .map { Triple(it, inFamily(it, familyTokens), ModelVersion.of(it.id)) }
             .sortedWith(
@@ -70,11 +77,32 @@ object ModelOptions {
             .map { it.first.id }
 
     /** 默认选的主模型:[candidates] 的第一个;一个都没有就挑第一个可当主模型的。 */
-    fun defaultMain(options: List<ModelOption>, familyTokens: List<String> = emptyList()): String? =
-        candidates(options, familyTokens).firstOrNull() ?: options.firstOrNull { it.canBeMain }?.id
+    fun defaultMain(options: List<ModelOption>, familyTokens: List<String> = emptyList(), preferred: List<String> = emptyList()): String? =
+        candidates(options, familyTokens, preferred).firstOrNull() ?: options.firstOrNull { it.canBeMain }?.id
 
     /** 地址对得上的预设的自家模型词;认不出地址为空。 */
     fun familyOf(baseUrl: String): List<String> = ProviderPresets.forBaseUrl(baseUrl.trim())?.familyTokens.orEmpty()
+
+    /** Mô hình gợi ý của preset khớp địa chỉ (xem [ProviderPreset.recommended]); không có thì null. */
+    fun recommendedOf(baseUrl: String): RecommendedRoles? = ProviderPresets.forBaseUrl(baseUrl.trim())?.recommended
+
+    /**
+     * Mô hình gợi ý cho vai trò nhẹ / xem ảnh có trong [options]: lấy mô hình đầu tiên theo thứ tự ưu tiên;
+     * xem ảnh thì mô hình phải xem được ảnh. Không có thì null.
+     */
+    fun recommendedFor(rec: RecommendedRoles, role: com.wangzan101.mika.core.model.ModelRole, options: List<ModelOption>): String? {
+        val prefs = when (role) {
+            com.wangzan101.mika.core.model.ModelRole.Main -> rec.main
+            com.wangzan101.mika.core.model.ModelRole.Light -> rec.light
+            com.wangzan101.mika.core.model.ModelRole.Vision -> rec.vision
+        }
+        return prefs.firstNotNullOfOrNull { p ->
+            options.firstOrNull { o ->
+                o.id.equals(p, ignoreCase = true) && !looksNonChat(o) &&
+                    (role != com.wangzan101.mika.core.model.ModelRole.Vision || o.capabilities.vision)
+            }?.id
+        }
+    }
 
     private fun inFamily(o: ModelOption, tokens: List<String>): Boolean =
         tokens.any { t -> o.id.contains(t, ignoreCase = true) || o.displayName.contains(t, ignoreCase = true) }
