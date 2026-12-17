@@ -33,7 +33,9 @@ jobs:
       # Core tests run on their own so a failing docs check (repoTest) does not block the APK; results are uploaded below
       - name: Core unit tests
         continue-on-error: true
-        run: ./gradlew --continue :core:test --stacktrace
+        run: |
+          ./gradlew :core:test -x :core:repoTest --stacktrace
+          ./gradlew --continue :core:repoTest
       - name: Unit tests and independent test APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug -PdevInstall --stacktrace
       - name: Prepare download

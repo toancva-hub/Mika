@@ -12,6 +12,7 @@ OpenAI	https://api.openai.com/v1
 OpenCode Go	https://opencode.ai/zen/go/v1
 OpenRouter	https://openrouter.ai/api/v1
 xAI	https://api.x.ai/v1
+xKiro	https://xkiro.com/v1
 智谱	https://open.bigmodel.cn/api/paas/v4
 智谱 Coding Plan	https://open.bigmodel.cn/api/coding/paas/v4
 火山方舟	https://ark.cn-beijing.volces.com/api/v3
