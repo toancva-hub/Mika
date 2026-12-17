@@ -77,7 +77,7 @@ object ProviderPresets {
     val all: List<ProviderPreset> = listOf(
         // xKiro: cổng OpenAI-compatible gom nhiều hãng, một Key dùng mọi mô hình (5 miễn phí + 7 trả phí chọn sẵn, xem XKiroModels).
         // GET /models có ghi xem ảnh, công cụ, context và mức suy nghĩ của từng mô hình; Key người dùng tự nhập, chỉ lưu trên máy.
-        ProviderPreset("xKiro", ProviderConfig.Kind.OpenAiCompat, XKiroModels.BASE_URL, caps(vision = true, context = 1_000_000),
+        ProviderPreset("xKiro", ProviderConfig.Kind.OpenAiCompat, "https://xkiro.com/v1", caps(vision = true, context = 1_000_000),
             recommended = RecommendedRoles(XKiroModels.main, XKiroModels.light, XKiroModels.vision)),
         // V4 起两个模型(deepseek-flash / deepseek-v4-pro)上下文都是 1M:窗口还按旧默认 64k 时,
         // 压缩会频繁改写请求前缀,服务商的前缀缓存整段失效,同一任务的花费能差好几倍
